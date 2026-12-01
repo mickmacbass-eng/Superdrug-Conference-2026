@@ -25,6 +25,8 @@ interface OrganizerTablePlanTabProps {
   accentColor: string;
 }
 
+const MAX_PREVIEW_ROWS = 500;
+
 export const OrganizerTablePlanTab: React.FC<OrganizerTablePlanTabProps> = ({
   tablePlan,
   accentColor,
@@ -34,6 +36,7 @@ export const OrganizerTablePlanTab: React.FC<OrganizerTablePlanTabProps> = ({
   const [parsingFile, setParsingFile] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
   const [preview, setPreview] = useState<ParsedTablePlanPreview | null>(null);
+  const [previewFilter, setPreviewFilter] = useState('');
   const [savingPlan, setSavingPlan] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [clearingPlan, setClearingPlan] = useState(false);
@@ -42,6 +45,22 @@ export const OrganizerTablePlanTab: React.FC<OrganizerTablePlanTabProps> = ({
   const [listFilter, setListFilter] = useState('');
 
   const hasPublishedPlan = tablePlan.entries.length > 0;
+
+  const filteredPreviewEntries = useMemo(() => {
+    if (!preview) return [];
+    const q = previewFilter.trim().toLowerCase();
+    if (!q) return preview.entries;
+    return preview.entries.filter(
+      (entry) =>
+        entry.name.toLowerCase().includes(q) ||
+        entry.table.toLowerCase().includes(q)
+    );
+  }, [preview, previewFilter]);
+
+  const visiblePreviewEntries = useMemo(
+    () => filteredPreviewEntries.slice(0, MAX_PREVIEW_ROWS),
+    [filteredPreviewEntries]
+  );
 
   const filteredPublishedEntries = useMemo(() => {
     const q = listFilter.trim().toLowerCase();
@@ -75,8 +94,10 @@ export const OrganizerTablePlanTab: React.FC<OrganizerTablePlanTabProps> = ({
     try {
       const parsed = await parseTablePlanFile(file);
       setPreview(parsed);
+      setPreviewFilter('');
     } catch (err) {
       setPreview(null);
+      setPreviewFilter('');
       setParseError(
         err instanceof Error
           ? err.message
@@ -112,6 +133,7 @@ export const OrganizerTablePlanTab: React.FC<OrganizerTablePlanTabProps> = ({
         );
       }
       setPreview(null);
+      setPreviewFilter('');
       setConfirmingClear(false);
     } catch (err) {
       setActionError(
@@ -281,32 +303,70 @@ export const OrganizerTablePlanTab: React.FC<OrganizerTablePlanTabProps> = ({
             </div>
           </div>
 
-          {/* Sample Rows Table */}
-          <div className="rounded-xl border border-neutral-200 overflow-hidden">
-            <div className="grid grid-cols-3 bg-neutral-50 border-b border-neutral-200 px-3 py-2 text-[11px] font-bold text-neutral-600">
-              <span className="col-span-2">Delegate Name</span>
-              <span className="text-right">Assigned Table</span>
-            </div>
-            <div className="divide-y divide-neutral-100 max-h-48 overflow-y-auto">
-              {preview.entries.slice(0, 8).map((entry) => (
-                <div
-                  key={entry.id}
-                  className="grid grid-cols-3 px-3 py-2 text-xs items-center"
-                >
-                  <span className="col-span-2 font-semibold text-black truncate pr-2">
-                    {entry.name}
-                  </span>
-                  <span className="text-right font-bold text-neutral-700 tabular-nums">
-                    {entry.table}
-                  </span>
-                </div>
-              ))}
-            </div>
-            {preview.entries.length > 8 && (
-              <div className="px-3 py-1.5 bg-neutral-50 border-t border-neutral-100 text-[11px] text-neutral-500 text-center tabular-nums">
-                + {preview.entries.length - 8} more delegates included
-              </div>
+          {/* Pre-Publish Preview Search Filter */}
+          <div className="relative flex items-center">
+            <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 pointer-events-none" />
+            <input
+              type="text"
+              value={previewFilter}
+              onChange={(e) => setPreviewFilter(e.target.value)}
+              placeholder="Filter preview by delegate name or table..."
+              aria-label="Filter staged table plan preview"
+              className="w-full min-h-[40px] pl-9 pr-9 py-2 text-xs rounded-xl border border-neutral-200 bg-neutral-50 text-black placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-black transition-colors"
+            />
+            {previewFilter && (
+              <button
+                type="button"
+                onClick={() => setPreviewFilter('')}
+                aria-label="Clear preview filter"
+                className="absolute right-0.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-neutral-400 hover:text-black transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             )}
+          </div>
+
+          {/* Scrollable Pre-Publish Preview Table (up to 500 delegates) */}
+          <div className="rounded-xl border border-neutral-200 overflow-hidden">
+            <div className="max-h-80 overflow-y-auto overscroll-contain scroll-smooth">
+              <div className="sticky top-0 z-10 grid grid-cols-3 bg-neutral-50 border-b border-neutral-200 px-3 py-2 text-[11px] font-bold text-neutral-600">
+                <span className="col-span-2">Delegate Name</span>
+                <span className="text-right">Assigned Table</span>
+              </div>
+              {visiblePreviewEntries.length === 0 ? (
+                <div className="px-3 py-6 text-center text-xs text-neutral-500">
+                  No staged delegates match &ldquo;{previewFilter.trim()}&rdquo;.
+                </div>
+              ) : (
+                <div className="divide-y divide-neutral-100">
+                  {visiblePreviewEntries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="grid grid-cols-3 px-3 py-2 text-xs items-center"
+                    >
+                      <span className="col-span-2 font-semibold text-black truncate pr-2">
+                        {entry.name}
+                      </span>
+                      <span className="text-right font-bold text-neutral-700 tabular-nums">
+                        {entry.table}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="px-3 py-2 bg-neutral-50 border-t border-neutral-200 text-[11px] text-neutral-600 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 tabular-nums">
+              <span>
+                {previewFilter.trim()
+                  ? `Previewing ${visiblePreviewEntries.length} of ${filteredPreviewEntries.length} matching ${filteredPreviewEntries.length === 1 ? 'delegate' : 'delegates'} · ${preview.entries.length} total`
+                  : `Previewing ${visiblePreviewEntries.length} of ${preview.entries.length} ${preview.entries.length === 1 ? 'delegate' : 'delegates'}`}
+              </span>
+              {filteredPreviewEntries.length > MAX_PREVIEW_ROWS && (
+                <span className="text-neutral-500">
+                  +{filteredPreviewEntries.length - MAX_PREVIEW_ROWS} more included on publish
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Publish / Discard Actions */}
@@ -314,7 +374,10 @@ export const OrganizerTablePlanTab: React.FC<OrganizerTablePlanTabProps> = ({
             <button
               type="button"
               disabled={savingPlan}
-              onClick={() => setPreview(null)}
+              onClick={() => {
+                setPreview(null);
+                setPreviewFilter('');
+              }}
               className="min-h-[40px] px-4 py-2 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-bold transition-colors whitespace-nowrap"
             >
               Discard Preview
