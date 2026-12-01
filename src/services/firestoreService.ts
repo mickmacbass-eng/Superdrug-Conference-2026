@@ -1232,29 +1232,35 @@ function sanitizeTablePlanEntries(raw: unknown): TablePlanEntry[] {
   return entries;
 }
 
+const TABLE_PLAN_WRITE_TIMEOUT_MS = 12000;
+let inMemoryTablePlan: TablePlanData | null = null;
+
 function readLocalTablePlan(): TablePlanData {
   try {
     const raw = localStorage.getItem(LOCAL_TABLE_PLAN_KEY);
-    if (!raw) return EMPTY_TABLE_PLAN;
+    if (!raw) return inMemoryTablePlan ?? EMPTY_TABLE_PLAN;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const entries = sanitizeTablePlanEntries(parsed.entries);
-    return {
+    const plan: TablePlanData = {
       entries,
       fileName: typeof parsed.fileName === 'string' ? parsed.fileName : null,
       delegateCount: entries.length,
       tableCount: countUniqueTables(entries),
       updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : null,
     };
+    inMemoryTablePlan = plan;
+    return plan;
   } catch {
-    return EMPTY_TABLE_PLAN;
+    return inMemoryTablePlan ?? EMPTY_TABLE_PLAN;
   }
 }
 
 function writeLocalTablePlan(plan: TablePlanData) {
+  inMemoryTablePlan = plan;
   try {
     localStorage.setItem(LOCAL_TABLE_PLAN_KEY, JSON.stringify(plan));
   } catch {
-    // ignore storage errors
+    // ignore storage errors; inMemoryTablePlan still keeps full list active
   }
   dispatchLocalEvent(LOCAL_TABLE_PLAN_EVENT);
 }
@@ -1390,7 +1396,7 @@ export async function saveTablePlan(input: {
         tableCount: nextPlan.tableCount,
         updatedAt: serverTimestamp(),
       }),
-      WRITE_TIMEOUT_MS,
+      TABLE_PLAN_WRITE_TIMEOUT_MS,
       'Save table plan'
     );
     return { plan: nextPlan, syncedToCloud: true };
@@ -1432,7 +1438,7 @@ export async function clearTablePlan(): Promise<{
         tableCount: 0,
         updatedAt: serverTimestamp(),
       }),
-      WRITE_TIMEOUT_MS,
+      TABLE_PLAN_WRITE_TIMEOUT_MS,
       'Clear table plan'
     );
     return { syncedToCloud: true };
