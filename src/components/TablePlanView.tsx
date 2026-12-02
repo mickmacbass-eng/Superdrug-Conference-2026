@@ -8,7 +8,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { TablePlanData, TablePlanEntry } from '../services/firestoreService';
-import { useBrand } from '../config/BrandContext';
+import { useTextOverrides } from '../config/TextOverridesContext';
 
 interface TablePlanViewProps {
   tablePlan: TablePlanData;
@@ -29,7 +29,7 @@ export const TablePlanView: React.FC<TablePlanViewProps> = ({
   tablePlan,
   syncError,
 }) => {
-  const { config } = useBrand();
+  const { effectiveBrand: config, getText } = useTextOverrides();
   const [query, setQuery] = useState('');
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -95,11 +95,11 @@ export const TablePlanView: React.FC<TablePlanViewProps> = ({
       {/* Page Title */}
       <div className="space-y-1 px-0.5">
         <h1 className="text-xl font-black tracking-tight text-black">
-          Table Plan
+          {getText('tablePlan.heading', 'Table Plan')}
         </h1>
         <p className="text-xs text-neutral-500">
           {hasPlan
-            ? 'Type your name below to find your assigned table.'
+            ? getText('tablePlan.subtitle', 'Type your name below to find your assigned table.')
             : 'Seating assignments for conference sessions and dining.'}
         </p>
       </div>
@@ -122,10 +122,13 @@ export const TablePlanView: React.FC<TablePlanViewProps> = ({
           </div>
           <div className="space-y-1">
             <h2 className="text-base font-extrabold text-black">
-              Table Plan Coming Soon
+              {getText('tablePlan.comingSoonTitle', 'Table Plan Coming Soon')}
             </h2>
             <p className="text-xs text-neutral-600 leading-relaxed max-w-xs mx-auto">
-              The seating list has not been published yet. Please check back shortly or ask a member of the welcome team.
+              {getText(
+                'tablePlan.comingSoonBody',
+                'The seating list has not been published yet. Please check back shortly or ask a member of the welcome team.'
+              )}
             </p>
           </div>
         </section>

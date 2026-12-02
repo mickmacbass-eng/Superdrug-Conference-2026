@@ -1,7 +1,7 @@
 import React from 'react';
 import { WifiOff, MapPin, Navigation, QrCode } from 'lucide-react';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
-import { useBrand } from '../config/BrandContext';
+import { useTextOverrides } from '../config/TextOverridesContext';
 
 interface HeaderProps {
   onOpenVenueMap: () => void;
@@ -15,7 +15,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenQRCode,
 }) => {
   const isOnline = useOnlineStatus();
-  const { config } = useBrand();
+  const { effectiveBrand: config } = useTextOverrides();
 
   const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${config.venue || 'The Brewery, London'}, ${config.venueAddress || '52 Chiswell Street, London EC1Y 4SD'}`

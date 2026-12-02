@@ -1,6 +1,7 @@
 import React from 'react';
 import { Session } from '../data/conferenceData';
 import { X, MapPin, Bookmark, BookmarkCheck, CalendarPlus } from 'lucide-react';
+import { useTextOverrides } from '../config/TextOverridesContext';
 
 interface SessionDetailModalProps {
   session: Session | null;
@@ -15,6 +16,7 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
   isBookmarked,
   onToggleBookmark,
 }) => {
+  const { effectiveBrand } = useTextOverrides();
   if (!session) return null;
 
   const downloadIcs = () => {
@@ -26,7 +28,7 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
       'BEGIN:VEVENT',
       `SUMMARY:Superdrug Supplier Conf: ${session.title}`,
       `DESCRIPTION:${session.description.replace(/\n/g, ' ')}`,
-      `LOCATION:${session.stage}, The Brewery London, 52 Chiswell St`,
+      `LOCATION:${session.stage}, ${effectiveBrand.venue}, ${effectiveBrand.venueAddress}`,
       'DTSTART:20261015T093000Z',
       'DTEND:20261015T103000Z',
       'STATUS:CONFIRMED',
@@ -75,7 +77,7 @@ export const SessionDetailModal: React.FC<SessionDetailModalProps> = ({
             <MapPin className="w-3.5 h-3.5 text-[#E5007D]" />
             <span className="font-bold text-black">{session.stage}</span>
             <span className="text-neutral-300">·</span>
-            <span>The Brewery, London</span>
+            <span>{effectiveBrand.venue}</span>
           </div>
           {session.presenters && (
             <div className="text-xs text-neutral-800 mt-2 flex items-center gap-1.5 bg-neutral-100 p-2.5 rounded-xl">

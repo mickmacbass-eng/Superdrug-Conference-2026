@@ -1452,3 +1452,226 @@ export async function clearTablePlan(): Promise<{
     };
   }
 }
+
+// ============================================================================
+// 5. LIVE TEXT OVERRIDES (text_overrides/current document)
+//    Real-time copy & schedule overrides synced across all devices + local cache.
+// ============================================================================
+
+export type TextOverridesMap = Record<string, string>;
+
+export interface TextOverridesData {
+  overrides: TextOverridesMap;
+  updatedAt: number | null;
+}
+
+const TEXT_OVERRIDES_COLLECTION = 'text_overrides';
+const TEXT_OVERRIDES_DOC_ID = 'current';
+const TEXT_OVERRIDES_DOC_PATH = `${TEXT_OVERRIDES_COLLECTION}/${TEXT_OVERRIDES_DOC_ID}`;
+const LOCAL_TEXT_OVERRIDES_KEY = 'sd_fallback_text_overrides_v1';
+const LOCAL_TEXT_OVERRIDES_EVENT = 'sd:local-text-overrides-updated';
+const MAX_TEXT_OVERRIDE_KEYS = 300;
+const MAX_TEXT_OVERRIDE_VALUE_LEN = 2000;
+
+export const EMPTY_TEXT_OVERRIDES: TextOverridesData = {
+  overrides: {},
+  updatedAt: null,
+};
+
+let inMemoryTextOverrides: TextOverridesData | null = null;
+
+function sanitizeTextOverrides(raw: unknown): TextOverridesMap {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+  const result: TextOverridesMap = {};
+  let count = 0;
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (count >= MAX_TEXT_OVERRIDE_KEYS) break;
+    if (typeof key !== 'string' || !key.trim() || key.length > 100) continue;
+    if (typeof value !== 'string') continue;
+    result[key.trim()] = value.slice(0, MAX_TEXT_OVERRIDE_VALUE_LEN);
+    count += 1;
+  }
+  return result;
+}
+
+function readLocalTextOverrides(): TextOverridesData {
+  try {
+    const raw = localStorage.getItem(LOCAL_TEXT_OVERRIDES_KEY);
+    if (!raw) return inMemoryTextOverrides ?? EMPTY_TEXT_OVERRIDES;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const data: TextOverridesData = {
+      overrides: sanitizeTextOverrides(parsed.overrides),
+      updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : null,
+    };
+    inMemoryTextOverrides = data;
+    return data;
+  } catch {
+    return inMemoryTextOverrides ?? EMPTY_TEXT_OVERRIDES;
+  }
+}
+
+function writeLocalTextOverrides(data: TextOverridesData) {
+  inMemoryTextOverrides = data;
+  try {
+    localStorage.setItem(LOCAL_TEXT_OVERRIDES_KEY, JSON.stringify(data));
+  } catch {
+    // ignore storage quota errors; inMemoryTextOverrides still preserves state
+  }
+  dispatchLocalEvent(LOCAL_TEXT_OVERRIDES_EVENT);
+}
+
+export function subscribeTextOverrides(
+  onData: (data: TextOverridesData) => void,
+  onError?: (message: string) => void
+): Unsubscribe {
+  let cancelled = false;
+  let hasRemoteSnapshot = false;
+  let unsubFirestore: Unsubscribe = () => {};
+
+  const handleLocalChange = () => {
+    onData(readLocalTextOverrides());
+  };
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener(LOCAL_TEXT_OVERRIDES_EVENT, handleLocalChange);
+  }
+
+  // Serve cached local overrides immediately so views never flash
+  onData(readLocalTextOverrides());
+
+  const fallbackTimer = window.setTimeout(() => {
+    if (!hasRemoteSnapshot && !cancelled) {
+      onData(readLocalTextOverrides());
+    }
+  }, INITIAL_SNAPSHOT_FALLBACK_MS);
+
+  void ensureFirestoreReady().then((ready) => {
+    if (cancelled) return;
+    if (!ready) {
+      window.clearTimeout(fallbackTimer);
+      onData(readLocalTextOverrides());
+      return;
+    }
+
+    const firestore = getActiveFirestore();
+    if (!firestore) {
+      window.clearTimeout(fallbackTimer);
+      onData(readLocalTextOverrides());
+      return;
+    }
+
+    try {
+      unsubFirestore = onSnapshot(
+        doc(firestore, TEXT_OVERRIDES_COLLECTION, TEXT_OVERRIDES_DOC_ID),
+        (snap) => {
+          hasRemoteSnapshot = true;
+          window.clearTimeout(fallbackTimer);
+
+          if (!snap.exists()) {
+            const currentLocal = readLocalTextOverrides();
+            // Only clear if we previously synced empty or remote explicitly deleted it
+            if (Object.keys(currentLocal.overrides).length > 0 && currentLocal.updatedAt !== null) {
+              // Keep local edits if they haven't been created in Firestore yet
+              onData(currentLocal);
+              return;
+            }
+            writeLocalTextOverrides(EMPTY_TEXT_OVERRIDES);
+            onData(EMPTY_TEXT_OVERRIDES);
+            return;
+          }
+
+          const rawData = snap.data() as Record<string, unknown>;
+          const nextData: TextOverridesData = {
+            overrides: sanitizeTextOverrides(rawData.overrides),
+            updatedAt: rawData.updatedAt ? timestampToMs(rawData.updatedAt) : null,
+          };
+          writeLocalTextOverrides(nextData);
+          onData(nextData);
+        },
+        (error) => {
+          hasRemoteSnapshot = true;
+          window.clearTimeout(fallbackTimer);
+          formatFirestoreError(error, OperationType.GET, TEXT_OVERRIDES_DOC_PATH);
+          onData(readLocalTextOverrides());
+          if (isPermissionDeniedError(error)) {
+            onError?.(
+              'Firestore security rules are blocking text_overrides reads — allow read/write on text_overrides in Firebase Console.'
+            );
+          } else if (!isDatabaseNotFoundError(error)) {
+            onError?.('Live cloud sync temporarily paused — showing locally saved text edits.');
+          }
+        }
+      );
+    } catch (error) {
+      window.clearTimeout(fallbackTimer);
+      formatFirestoreError(error, OperationType.GET, TEXT_OVERRIDES_DOC_PATH);
+      onData(readLocalTextOverrides());
+    }
+  });
+
+  return () => {
+    cancelled = true;
+    window.clearTimeout(fallbackTimer);
+    unsubFirestore();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(LOCAL_TEXT_OVERRIDES_EVENT, handleLocalChange);
+    }
+  };
+}
+
+export async function saveTextOverrides(
+  overrides: TextOverridesMap
+): Promise<{ data: TextOverridesData; syncedToCloud: boolean; syncReason?: string }> {
+  const sanitized = sanitizeTextOverrides(overrides);
+  const nextData: TextOverridesData = {
+    overrides: sanitized,
+    updatedAt: Date.now(),
+  };
+
+  writeLocalTextOverrides(nextData);
+
+  const ready = await ensureFirestoreReady();
+  const firestore = ready ? getActiveFirestore() : null;
+  if (!firestore) {
+    return {
+      data: nextData,
+      syncedToCloud: false,
+      syncReason:
+        getFirestoreAvailability().reason ||
+        'Saved on this device — Firestore cloud sync is currently unavailable.',
+    };
+  }
+
+  try {
+    await withTimeout(
+      setDoc(doc(firestore, TEXT_OVERRIDES_COLLECTION, TEXT_OVERRIDES_DOC_ID), {
+        overrides: sanitized,
+        overrideCount: Object.keys(sanitized).length,
+        updatedAt: serverTimestamp(),
+      }),
+      WRITE_TIMEOUT_MS,
+      'Save text overrides'
+    );
+    return { data: nextData, syncedToCloud: true };
+  } catch (error) {
+    formatFirestoreError(error, OperationType.WRITE, TEXT_OVERRIDES_DOC_PATH);
+    return {
+      data: nextData,
+      syncedToCloud: false,
+      syncReason: isPermissionDeniedError(error)
+        ? 'Saved on this device, but Firebase Firestore rules blocked writing to text_overrides/current. Add match /text_overrides/{docId} { allow read, write: if true; } in Firebase Console to sync across all devices.'
+        : 'Saved on this device, but could not reach Firebase right now. Please check your connection and try saving again.',
+    };
+  }
+}
+
+export async function resetAllTextOverrides(): Promise<{
+  data: TextOverridesData;
+  syncedToCloud: boolean;
+  syncReason?: string;
+}> {
+  return saveTextOverrides({});
+}
+

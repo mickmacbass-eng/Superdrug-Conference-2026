@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, CalendarCheck2, Clock } from 'lucide-react';
 import { CONFERENCE_INFO } from '../data/conferenceData';
-import { useBrand } from '../config/BrandContext';
+import { useTextOverrides } from '../config/TextOverridesContext';
 
 interface ConferenceCountdownProps {
   onOpenRunningOrder: () => void;
@@ -63,7 +63,7 @@ function padTwo(value: number): string {
 export const ConferenceCountdown: React.FC<ConferenceCountdownProps> = ({
   onOpenRunningOrder,
 }) => {
-  const { config } = useBrand();
+  const { effectiveBrand: config, getText } = useTextOverrides();
   const [snapshot, setSnapshot] = useState<CountdownSnapshot>(() =>
     computeCountdownSnapshot(Date.now())
   );
@@ -108,7 +108,7 @@ export const ConferenceCountdown: React.FC<ConferenceCountdownProps> = ({
             </h2>
           </div>
           <span className="text-[11px] font-semibold text-neutral-500 whitespace-nowrap shrink-0">
-            15 Oct 2026
+            {config.dateShort}
           </span>
         </div>
 
@@ -143,7 +143,7 @@ export const ConferenceCountdown: React.FC<ConferenceCountdownProps> = ({
             </h2>
           </div>
           <span className="text-[11px] font-medium text-neutral-500 whitespace-nowrap shrink-0">
-            15 Oct 2026
+            {config.dateShort}
           </span>
         </div>
 
@@ -172,11 +172,11 @@ export const ConferenceCountdown: React.FC<ConferenceCountdownProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <Clock className="w-4 h-4 shrink-0" style={{ color: accentColor }} />
           <h2 className="text-sm font-black text-black tracking-tight truncate">
-            Countdown to Doors Open
+            {getText('hub.countdownTitle', 'Countdown to Doors Open')}
           </h2>
         </div>
         <span className="text-[11px] font-semibold text-neutral-500 whitespace-nowrap shrink-0">
-          15 Oct · 08:30 BST
+          {getText('hub.countdownTimeLabel', '15 Oct · 08:30 BST')}
         </span>
       </div>
 
@@ -206,7 +206,9 @@ export const ConferenceCountdown: React.FC<ConferenceCountdownProps> = ({
 
       {/* Quiet Metadata Footer */}
       <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100 text-[11px] text-neutral-500">
-        <span className="truncate">Registration &amp; Morning Coffee</span>
+        <span className="truncate">
+          {getText('hub.countdownFooter', 'Registration & Morning Coffee')}
+        </span>
         <span className="font-medium text-neutral-700 whitespace-nowrap shrink-0">
           {config.venue}
         </span>

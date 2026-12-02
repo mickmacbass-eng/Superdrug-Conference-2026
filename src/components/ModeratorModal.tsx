@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { INITIAL_SESSIONS, Poll } from '../data/conferenceData';
+import { Poll } from '../data/conferenceData';
 import {
   Shield,
   Trash2,
@@ -32,6 +32,7 @@ import {
   FeedbackSubmission,
 } from '../data/feedbackData';
 import { useBrand } from '../config/BrandContext';
+import { useTextOverrides } from '../config/TextOverridesContext';
 import {
   getOrganizerPasscodeStatus,
   OrganizerPasscodeStatus,
@@ -70,6 +71,7 @@ export const ModeratorModal: React.FC<ModeratorModalProps> = ({
   onOpenBrandStudio,
 }) => {
   const { config } = useBrand();
+  const { sessions } = useTextOverrides();
   const [activeTab, setActiveTab] = useState<'feedback' | 'polls' | 'tables'>(initialTab);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -99,9 +101,9 @@ export const ModeratorModal: React.FC<ModeratorModalProps> = ({
   const sessionOptions = useMemo(
     () => [
       'General Conference Plenary',
-      ...INITIAL_SESSIONS.filter((s) => !s.isBreak).map((s) => `${s.time} · ${s.title}`),
+      ...sessions.filter((s) => !s.isBreak).map((s) => `${s.time} · ${s.title}`),
     ],
-    []
+    [sessions]
   );
   const [showNewPollForm, setShowNewPollForm] = useState(false);
   const [newPollSession, setNewPollSession] = useState('General Conference Plenary');

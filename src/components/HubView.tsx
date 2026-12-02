@@ -1,7 +1,7 @@
 import React from 'react';
 import { Session } from '../data/conferenceData';
 import { NavTab } from './BottomNav';
-import { useBrand } from '../config/BrandContext';
+import { useTextOverrides } from '../config/TextOverridesContext';
 import { MapPin, Radio, Clock, QrCode, Armchair } from 'lucide-react';
 import { EventFeedback } from './EventFeedback';
 import { ConferenceCountdown } from './ConferenceCountdown';
@@ -21,7 +21,7 @@ export const HubView: React.FC<HubViewProps> = ({
   onOpenSessionModal,
   onOpenQRCode,
 }) => {
-  const { config } = useBrand();
+  const { effectiveBrand: config, getText } = useTextOverrides();
 
   return (
     <div className="space-y-6 pb-4">
@@ -40,7 +40,7 @@ export const HubView: React.FC<HubViewProps> = ({
         <div className="relative z-10 space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold tracking-widest text-brand uppercase">
-              Official Portal
+              {getText('hub.portalBadge', 'Official Portal')}
             </span>
             <span className="text-[11px] font-medium text-neutral-300">
               {config.venue}
@@ -55,23 +55,35 @@ export const HubView: React.FC<HubViewProps> = ({
               {config.tagline || 'Partnering for Retail Growth & Disruption'}
             </h1>
             <p className="text-xs text-neutral-300 mt-1.5 leading-relaxed">
-              {config.eventName} · Uniting brand partners, healthcare innovators, and retail leadership to accelerate high street volume and customer loyalty.
+              {config.eventName} · {getText('hub.heroDescription', 'Uniting brand partners, healthcare innovators, and retail leadership to accelerate high street volume and customer loyalty.')}
             </p>
           </div>
 
           {/* Key Conference KPIs (tabular nums) */}
           <div className="grid grid-cols-3 gap-2 pt-2 border-t border-neutral-800">
             <div>
-              <div className="text-lg font-extrabold text-white tabular-nums">350+</div>
-              <div className="text-[10px] text-neutral-400 font-medium">Brand Partners</div>
+              <div className="text-lg font-extrabold text-white tabular-nums">
+                {getText('hub.kpi1Value', '350+')}
+              </div>
+              <div className="text-[10px] text-neutral-400 font-medium">
+                {getText('hub.kpi1Label', 'Brand Partners')}
+              </div>
             </div>
             <div>
-              <div className="text-lg font-extrabold text-[#E5007D] tabular-nums">9</div>
-              <div className="text-[10px] text-neutral-400 font-medium">Stage Sessions</div>
+              <div className="text-lg font-extrabold text-[#E5007D] tabular-nums">
+                {getText('hub.kpi2Value', '9')}
+              </div>
+              <div className="text-[10px] text-neutral-400 font-medium">
+                {getText('hub.kpi2Label', 'Stage Sessions')}
+              </div>
             </div>
             <div>
-              <div className="text-lg font-extrabold text-white tabular-nums">15 Oct</div>
-              <div className="text-[10px] text-neutral-400 font-medium">The Brewery</div>
+              <div className="text-lg font-extrabold text-white tabular-nums">
+                {getText('hub.kpi3Value', '15 Oct')}
+              </div>
+              <div className="text-[10px] text-neutral-400 font-medium">
+                {getText('hub.kpi3Label', 'The Brewery')}
+              </div>
             </div>
           </div>
         </div>
@@ -92,7 +104,7 @@ export const HubView: React.FC<HubViewProps> = ({
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand"></span>
               </span>
               <span className="text-[11px] font-bold text-brand tracking-wider uppercase">
-                Happening Right Now
+                {getText('hub.liveBadge', 'Happening Right Now')}
               </span>
             </div>
             <span className="text-xs font-mono font-semibold text-black tabular-nums">
@@ -138,7 +150,7 @@ export const HubView: React.FC<HubViewProps> = ({
       {/* Quick Launchpad Strip */}
       <section className="space-y-2">
         <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500 px-1">
-          Quick Access
+          {getText('hub.quickAccessHeading', 'Quick Access')}
         </h3>
         <div className="grid grid-cols-2 gap-3">
           <button
@@ -148,7 +160,7 @@ export const HubView: React.FC<HubViewProps> = ({
             <div className="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center mb-3 group-hover:bg-black transition-colors">
               <Clock className="w-4 h-4 text-brand" />
             </div>
-            <span className="text-sm font-bold text-black">Running Order</span>
+            <span className="text-sm font-bold text-black">{getText('nav.runningOrder', 'Running Order')}</span>
             <span className="text-[11px] text-neutral-500 mt-0.5">Full schedule &amp; saved sessions</span>
           </button>
 
@@ -174,9 +186,11 @@ export const HubView: React.FC<HubViewProps> = ({
               <Armchair className="w-5 h-5 text-brand" />
             </div>
             <div>
-              <div className="text-sm font-bold text-black">Table Plan</div>
+              <div className="text-sm font-bold text-black">
+                {getText('hub.tablePlanCardTitle', 'Table Plan')}
+              </div>
               <p className="text-[11px] text-neutral-500 mt-0.5">
-                Type your name to find your assigned table
+                {getText('hub.tablePlanCardSubtitle', 'Type your name to find your assigned table')}
               </p>
             </div>
           </div>
@@ -227,49 +241,81 @@ export const HubView: React.FC<HubViewProps> = ({
       <section className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-            Live Notices &amp; Updates
+            {getText('hub.noticesHeading', 'Live Notices & Updates')}
           </h3>
-          <span className="text-[11px] text-[#E5007D] font-semibold">15 Oct 2026</span>
+          <span className="text-[11px] text-[#E5007D] font-semibold">{config.dateShort}</span>
         </div>
 
         <div className="divide-y divide-neutral-100 border border-neutral-200 rounded-3xl bg-white overflow-hidden">
           <div className="p-4 space-y-1 hover:bg-neutral-50/50 transition-colors">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-black">Supplier of the Year Awards 2026</span>
-              <span className="text-neutral-400">16:30 Today</span>
+              <span className="font-bold text-black">
+                {getText('hub.notice1.title', 'Supplier of the Year Awards 2026')}
+              </span>
+              <span className="text-neutral-400">
+                {getText('hub.notice1.meta', '16:30 Today')}
+              </span>
             </div>
             <p className="text-xs text-neutral-600 leading-relaxed">
-              Award ceremony starts at 16:30 in The Porter Tun, honoring category excellence across Supply Chain, Innovation, and ESG Sustainability.
+              {getText(
+                'hub.notice1.body',
+                'Award ceremony starts at 16:30 in The Porter Tun, honoring category excellence across Supply Chain, Innovation, and ESG Sustainability.'
+              )}
             </p>
           </div>
 
           <div className="p-4 space-y-1 hover:bg-neutral-50/50 transition-colors">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-black">Supplier Networking Luncheon</span>
-              <span className="text-neutral-400">12:45 - 14:00</span>
+              <span className="font-bold text-black">
+                {getText('hub.notice2.title', 'Supplier Networking Luncheon')}
+              </span>
+              <span className="text-neutral-400">
+                {getText('hub.notice2.meta', '12:45 - 14:00')}
+              </span>
             </div>
             <p className="text-xs text-neutral-600 leading-relaxed">
-              Two-course seated luncheon served across the historic Sugar Rooms and The Brewery cobbled courtyard.
+              {getText(
+                'hub.notice2.body',
+                'Two-course seated luncheon served across the historic Sugar Rooms and The Brewery cobbled courtyard.'
+              )}
             </p>
           </div>
 
           <div className="p-4 space-y-1 hover:bg-neutral-50/50 transition-colors">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-black">Venue High-Speed Wi-Fi</span>
-              <span className="text-[#E5007D] font-semibold">Free Delegate Access</span>
+              <span className="font-bold text-black">
+                {getText('hub.notice3.title', 'Venue High-Speed Wi-Fi')}
+              </span>
+              <span className="text-[#E5007D] font-semibold">
+                {getText('hub.notice3.meta', 'Free Delegate Access')}
+              </span>
             </div>
             <p className="text-xs text-neutral-600 leading-relaxed">
-              Network: <span className="font-mono text-black font-semibold">TheBrewery-Guest</span> · Password: <span className="font-mono text-black font-semibold">SuperSuppliers26</span>
+              Network:{' '}
+              <span className="font-mono text-black font-semibold">
+                {getText('hub.notice3.wifiNetwork', 'TheBrewery-Guest')}
+              </span>{' '}
+              · Password:{' '}
+              <span className="font-mono text-black font-semibold">
+                {getText('hub.notice3.wifiPassword', 'SuperSuppliers26')}
+              </span>
             </p>
           </div>
 
           <div className="p-4 space-y-1 hover:bg-neutral-50/50 transition-colors">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-bold text-black">Executive JBP Meeting Suites</span>
-              <span className="text-neutral-400">Queen Charlotte</span>
+              <span className="font-bold text-black">
+                {getText('hub.notice4.title', 'Executive JBP Meeting Suites')}
+              </span>
+              <span className="text-neutral-400">
+                {getText('hub.notice4.meta', 'Queen Charlotte')}
+              </span>
             </div>
             <p className="text-xs text-neutral-600 leading-relaxed">
-              Pre-booked supplier Joint Business Planning bilateral meeting pods available on Level 1.
+              {getText(
+                'hub.notice4.body',
+                'Pre-booked supplier Joint Business Planning bilateral meeting pods available on Level 1.'
+              )}
             </p>
           </div>
         </div>
@@ -281,10 +327,16 @@ export const HubView: React.FC<HubViewProps> = ({
       {/* Executive Leadership Quote */}
       <section className="border border-neutral-200 rounded-3xl p-5 bg-white space-y-2">
         <p className="text-xs italic text-neutral-700 leading-relaxed">
-          &ldquo;Our suppliers and brand partners are essential to Superdrug’s continued market growth. Together, we are creating accessible luxury in beauty, essential everyday healthcare, and high street excitement for millions of UK customers.&rdquo;
+          &ldquo;{getText(
+            'hub.quoteText',
+            'Our suppliers and brand partners are essential to Superdrug’s continued market growth. Together, we are creating accessible luxury in beauty, essential everyday healthcare, and high street excitement for millions of UK customers.'
+          )}&rdquo;
         </p>
         <div className="text-[11px] text-neutral-500 pt-1">
-          <span className="font-bold text-black">Peter Macnab</span> — Chief Executive Officer, Superdrug
+          <span className="font-bold text-black">
+            {getText('hub.quoteAuthor', 'Peter Macnab')}
+          </span>{' '}
+          — {getText('hub.quoteRole', 'Chief Executive Officer, Superdrug')}
         </div>
       </section>
     </div>

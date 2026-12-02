@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PollResultsPieChart, POLL_CHART_COLORS } from './PollResultsPieChart';
+import { useTextOverrides } from '../config/TextOverridesContext';
 
 interface InteractionsViewProps {
   polls: Poll[];
@@ -24,6 +25,7 @@ export const InteractionsView: React.FC<InteractionsViewProps> = ({
   pollsError,
   onVotePoll,
 }) => {
+  const { getText } = useTextOverrides();
   const [activeTab, setActiveTab] = useState<'polls' | 'speakers'>('polls');
 
   // Live poll submission states
@@ -60,10 +62,10 @@ export const InteractionsView: React.FC<InteractionsViewProps> = ({
       <div className="space-y-3">
         <div>
           <h1 className="text-2xl font-black text-black tracking-tight">
-            Interactions
+            {getText('interactions.heading', 'Interactions')}
           </h1>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Live audience polling &amp; keynote speaker directory
+            {getText('interactions.subtitle', 'Live audience polling & keynote speaker directory')}
           </p>
         </div>
 
@@ -79,7 +81,7 @@ export const InteractionsView: React.FC<InteractionsViewProps> = ({
             }`}
           >
             <Vote className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'polls' ? 'text-[#E5007D]' : ''}`} />
-            <span>Live Polls</span>
+            <span>{getText('interactions.pollsTab', 'Live Polls')}</span>
           </button>
 
           <button
@@ -92,7 +94,7 @@ export const InteractionsView: React.FC<InteractionsViewProps> = ({
             }`}
           >
             <Users className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'speakers' ? 'text-[#E5007D]' : ''}`} />
-            <span>Speakers</span>
+            <span>{getText('interactions.speakersTab', 'Speakers')}</span>
           </button>
         </div>
       </div>
@@ -262,7 +264,7 @@ export const InteractionsView: React.FC<InteractionsViewProps> = ({
         <div className="space-y-4">
           <div className="px-1">
             <span className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-              Keynote Speakers &amp; Leaders
+              {getText('interactions.speakersHeading', 'Keynote Speakers & Leaders')}
             </span>
           </div>
 

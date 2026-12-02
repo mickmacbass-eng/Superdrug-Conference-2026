@@ -1,5 +1,6 @@
 import React from 'react';
 import { LayoutGrid, Clock, Armchair, MessageSquare } from 'lucide-react';
+import { useTextOverrides } from '../config/TextOverridesContext';
 
 export type NavTab = 'hub' | 'running-order' | 'table-plan' | 'interactions';
 
@@ -16,26 +17,28 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   savedCount = 0,
   unvotedPollCount = 0,
 }) => {
+  const { getText } = useTextOverrides();
+
   const tabs = [
     {
       id: 'hub' as NavTab,
-      label: 'Hub',
+      label: getText('nav.hub', 'Hub'),
       icon: LayoutGrid,
     },
     {
       id: 'running-order' as NavTab,
-      label: 'Running Order',
+      label: getText('nav.runningOrder', 'Running Order'),
       icon: Clock,
       badge: savedCount > 0 ? savedCount : undefined,
     },
     {
       id: 'table-plan' as NavTab,
-      label: 'Table Plan',
+      label: getText('nav.tablePlan', 'Table Plan'),
       icon: Armchair,
     },
     {
       id: 'interactions' as NavTab,
-      label: 'Interactions',
+      label: getText('nav.interactions', 'Interactions'),
       icon: MessageSquare,
       badge: unvotedPollCount > 0 ? 'Live' : undefined,
     },

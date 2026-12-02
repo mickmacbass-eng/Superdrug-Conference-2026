@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Session, CONFERENCE_INFO } from '../data/conferenceData';
+import { Session } from '../data/conferenceData';
+import { useTextOverrides } from '../config/TextOverridesContext';
 import {
   Bookmark,
   BookmarkCheck,
@@ -26,6 +27,7 @@ export const RunningOrderView: React.FC<RunningOrderViewProps> = ({
   onToggleBookmark,
   onSelectSession,
 }) => {
+  const { effectiveBrand: config, getText } = useTextOverrides();
   const [activeFilter, setActiveFilter] = useState<'all' | 'saved'>('all');
   const [selectedTrack, setSelectedTrack] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,10 +63,10 @@ export const RunningOrderView: React.FC<RunningOrderViewProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-black text-black tracking-tight">
-              Running Order
+              {getText('runningOrder.heading', 'Running Order')}
             </h1>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Thursday 15th October 2026 · {CONFERENCE_INFO.venue}
+              {config.date} · {config.venue}
             </p>
           </div>
           <span className="text-xs font-mono font-bold text-neutral-400 tabular-nums">
@@ -76,9 +78,11 @@ export const RunningOrderView: React.FC<RunningOrderViewProps> = ({
         <div className="flex items-center justify-between bg-black text-white px-4 py-2.5 rounded-2xl text-xs">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#E5007D]" />
-            <span className="font-bold">Official Conference Schedule</span>
+            <span className="font-bold">
+              {getText('runningOrder.bannerLabel', 'Official Conference Schedule')}
+            </span>
           </div>
-          <span className="text-neutral-300 font-medium">15 Oct 2026</span>
+          <span className="text-neutral-300 font-medium">{config.dateShort}</span>
         </div>
       </div>
 

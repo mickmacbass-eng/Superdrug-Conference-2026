@@ -80,6 +80,15 @@ async function startServer() {
   });
 
   if (process.env.NODE_ENV === 'production') {
+    app.use((req: Request, res: Response, next) => {
+      if (/\/text_edit\/$/i.test(req.path)) {
+        const cleanPath = req.path.replace(/\/+$/, '');
+        const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+        res.redirect(302, `${cleanPath}${query}`);
+        return;
+      }
+      next();
+    });
     app.use(express.static(DIST_DIR));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(DIST_DIR, 'index.html'));

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { NavTab } from './BottomNav';
+import { useTextOverrides } from '../config/TextOverridesContext';
 
 interface SplashScreenProps {
   onEnter: (targetTab?: NavTab) => void;
@@ -8,6 +9,7 @@ interface SplashScreenProps {
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onEnter }) => {
+  const { getText } = useTextOverrides();
   const [dontShowAgain, setDontShowAgain] = useState<boolean>(() => {
     try {
       return localStorage.getItem('sd_skip_splash') === 'true';
@@ -77,7 +79,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onEnter }) => {
           onClick={() => handleEnter()}
           className="w-full py-4 px-6 bg-[#E5007D] hover:bg-[#c9006e] active:scale-[0.98] text-white font-extrabold text-lg tracking-wide rounded-2xl shadow-xl shadow-[#E5007D]/40 flex items-center justify-center gap-2.5 transition-all cursor-pointer border border-white/20 group hover:shadow-2xl hover:shadow-[#E5007D]/50"
         >
-          <span>Enter</span>
+          <span>{getText('splash.enterButton', 'Enter')}</span>
           <ArrowRight className="w-5 h-5 transition-transform duration-200 group-hover:translate-x-1" />
         </button>
 
@@ -94,7 +96,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onEnter }) => {
           </label>
 
           <span className="text-neutral-500 text-[10px]">
-            Superdrug Supplier Conference 2026
+            {getText('splash.footerLabel', 'Superdrug Supplier Conference 2026')}
           </span>
         </div>
       </div>

@@ -17,17 +17,15 @@ import { BrandStudioModal } from './components/BrandStudioModal';
 import { SplashScreen } from './components/SplashScreen';
 import { QRCodeModal } from './components/QRCodeModal';
 import { OrganizerAuthModal } from './components/OrganizerAuthModal';
-import { useBrand } from './config/BrandContext';
+import { TextEditorView } from './components/TextEditorView';
+import { useTextOverrides } from './config/TextOverridesContext';
 import {
   initOrganizerPasscodeSync,
   isOrganizerSessionUnlocked,
   setOrganizerSessionUnlocked,
 } from './utils/organizerAuth';
 import {
-  INITIAL_SESSIONS,
   INITIAL_POLLS,
-  FEATURED_SPEAKERS,
-  Session,
   Poll,
 } from './data/conferenceData';
 import {
@@ -39,9 +37,30 @@ import {
   TablePlanData,
 } from './services/firestoreService';
 
+function isTextEditPathname(pathname: string): boolean {
+  return /(?:^|\/)text_edit\/?$/i.test(pathname);
+}
+
+function getAppBasePathname(pathname: string): string {
+  const stripped = pathname.replace(/\/text_edit\/?$/i, '');
+  if (!stripped || stripped === '/') return '/';
+  return stripped.endsWith('/') ? stripped : `${stripped}/`;
+}
+
 export default function App() {
-  const { config } = useBrand();
+  const { effectiveBrand: config, sessions, speakers } = useTextOverrides();
+  const [isTextEditRoute, setIsTextEditRoute] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? isTextEditPathname(window.location.pathname) : false
+  );
   const [activeTab, setActiveTab] = useState<NavTab>('hub');
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setIsTextEditRoute(isTextEditPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Bookmarks persistence (personal per-device schedule)
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(() => {
@@ -106,7 +125,10 @@ export default function App() {
   }));
 
   // Modals & Organizer Access Guard
-  const [selectedSession, setSelectedSession] = useState<Session | null>(null);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const selectedSession = selectedSessionId
+    ? sessions.find((s) => s.id === selectedSessionId) ?? null
+    : null;
   const [showVenueModal, setShowVenueModal] = useState(false);
   const [showModeratorModal, setShowModeratorModal] = useState(false);
   const [moderatorTab, setModeratorTab] = useState<'polls' | 'feedback' | 'tables'>('feedback');
@@ -297,9 +319,30 @@ export default function App() {
     setVotedPollsMap(getLocalVotedPolls());
   };
 
-  const currentLiveSession = INITIAL_SESSIONS.find((s) => s.isLive) || INITIAL_SESSIONS[1];
+  const currentLiveSession = sessions.find((s) => s.isLive) || sessions[1];
   const activePolls = polls.filter((p) => p.isActive !== false);
   const unvotedPollCount = activePolls.filter((p) => !p.userVotedOptionId).length;
+
+  const handleBackFromTextEditor = () => {
+    if (typeof window !== 'undefined') {
+      const targetPath = getAppBasePathname(window.location.pathname);
+      window.history.pushState({}, '', targetPath);
+    }
+    setIsTextEditRoute(false);
+    setShowSplash(false);
+    window.scrollTo({ top: 0 });
+  };
+
+  if (isTextEditRoute) {
+    return (
+      <TextEditorView
+        isUnlocked={isOrganizerUnlocked}
+        onAuthenticated={handleOrganizerAuthenticated}
+        onLock={handleLockOrganizer}
+        onBackToApp={handleBackFromTextEditor}
+      />
+    );
+  }
 
   if (showSplash) {
     return (
@@ -339,17 +382,17 @@ export default function App() {
               currentLiveSession={currentLiveSession}
               onNavigateTab={(tab) => setActiveTab(tab)}
               onOpenVenueModal={() => setShowVenueModal(true)}
-              onOpenSessionModal={(session) => setSelectedSession(session)}
+              onOpenSessionModal={(session) => setSelectedSessionId(session.id)}
               onOpenQRCode={() => setShowQRCodeModal(true)}
             />
           )}
 
           {activeTab === 'running-order' && (
             <RunningOrderView
-              sessions={INITIAL_SESSIONS}
+              sessions={sessions}
               bookmarkedIds={bookmarkedIds}
               onToggleBookmark={toggleBookmark}
-              onSelectSession={(session) => setSelectedSession(session)}
+              onSelectSession={(session) => setSelectedSessionId(session.id)}
             />
           )}
 
@@ -363,7 +406,7 @@ export default function App() {
           {activeTab === 'interactions' && (
             <InteractionsView
               polls={activePolls}
-              speakers={FEATURED_SPEAKERS}
+              speakers={speakers}
               pollsError={pollsError}
               onVotePoll={handleVotePoll}
             />
@@ -397,7 +440,7 @@ export default function App() {
         {selectedSession && (
           <SessionDetailModal
             session={selectedSession}
-            onClose={() => setSelectedSession(null)}
+            onClose={() => setSelectedSessionId(null)}
             isBookmarked={bookmarkedIds.has(selectedSession.id)}
             onToggleBookmark={toggleBookmark}
           />
